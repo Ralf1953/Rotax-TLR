@@ -1,0 +1,21 @@
+TLR-Win – rekonstruierter Quellcode
+===================================
+Dieser Quellcode wurde aus der vorhandenen TLR-Win.exe plus den
+vorhandenen Go-Dateien vollständig wiederhergestellt (Stand 24.11.2026):
+
+- Weboberfläche (core/web: index.html, app.js, gauges.js, style.css),
+  beide Sprachdateien (core/lang/de.json, en.json), beide Handbücher
+  (core/manual_de.pdf, core/manual_en.pdf) und die Demo-EEPROM-Daten
+  (core/demo_eeprom.bin) stammen 1:1 aus der eingebetteten .exe.
+- Die Hilfsdateien core/hooks.go, core/data.go, core/lang.go,
+  core/manual.go, die Scan-Funktion in core/app.go und die neuen
+  Endpunkte in core/server.go wurden neu geschrieben, sodass das
+  Programm wieder baut und sich wie die .exe verhaelt.
+
+Bauen (Windows):
+  set GOOS=windows
+  set GOARCH=amd64
+  go build -trimpath -ldflags "-s -w" -o TLR-Win.exe .
+
+Start zum Testen ohne Browserfenster:  TLR-Win.exe --no-browser
+Daten liegen im Ordner "Data" neben dem Programm.
