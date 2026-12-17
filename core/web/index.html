@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TLR-Win 4.6</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230d1b1e' stroke='%2337d0c4' stroke-width='3'/%3E%3Cpath d='M16 16 L24 9' stroke='%2373e26a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-name">TLR-Win</span> <span class="brand-ver">V4.6</span> <span id="portLabel" class="port-label">(—)</span></div>
+  <div class="chips">
+    <span id="chipTcu" class="chip off" data-i18n="chip.notcu">no TCU</span>
+    <span id="chipLog" class="chip off">LOG: OFF</span>
+  </div>
+  <button id="btnCopyright" class="copyright" type="button" title="Copyright © R. Kleinjung">Copyright © R. Kleinjung</button>
+  <div class="conn">
+    <button id="btnLang" class="ghost" title="Switch language (DE / EN)" data-i18n-title="title.lang">DE</button>
+    <select id="portSel" title="COM port" data-i18n-title="title.comport"></select>
+    <button id="btnRefresh" class="ghost" title="Search ports again" data-i18n-title="title.refresh">⟳</button>
+    <button id="btnScan" class="ghost" title="Search the TCU automatically" data-i18n-title="title.scan" data-i18n="btn.scan">Find TCU</button>
+    <button id="btnConnect" data-i18n="btn.connect">Connect</button>
+    <button id="btnDisconnect" class="ghost" hidden data-i18n="btn.disconnect">Disconnect</button>
+  </div>
+</header>
+
+<nav class="menubar" id="mainMenu">
+  <span class="menu-title" data-i18n="menu.main">MAIN MENU:</span>
+  <button data-go="monitor"><u>M</u>ONITOR</button>
+  <button data-go="cfg"><u>C</u>FG/DAT</button>
+  <button data-go="throttle"><u>T</u>HROTTLE</button>
+  <button data-go="graphs"><u>G</u>RAPHS</button>
+  <button data-go="download"><u>D</u>OWNLOAD</button>
+  <button data-go="help" class="push-right" data-i18n-html="menu.help"><u>H</u>ELP</button>
+  <button data-go="quit"><u>Q</u>UIT</button>
+</nav>
+<nav class="menubar sub" id="cfgMenu" hidden>
+  <span class="menu-title" data-i18n="menu.cfg">CONFIGURATION/DATA ACCESS:</span>
+  <button data-go="read"><u>R</u>EAD_DATA</button>
+  <button data-go="view"><u>V</u>IEW_DATA</button>
+  <button data-go="print"><u>P</u>RINT_DATA</button>
+  <button data-go="setup"><u>S</u>ETUP</button>
+  <button data-go="calibrate"><u>C</u>ALIBRATE</button>
+</nav>
+
+<main>
+  <!-- Start page -->
+  <section id="v-home" class="view">
+    <div class="panel narrow">
+      <h1 data-i18n="home.h1">Communication program for the Rotax 914 TCU</h1>
+      <ol class="steps">
+        <li data-i18n-html="home.li1">Connect the TCU to the PC with the RS-232 cable and switch the TCU on. <strong>Ignition off and secured against switching on.</strong></li>
+        <li data-i18n-html="home.li2">Select the COM port at the top right and press <em>Connect</em>. To try it without a TCU: <em>DEMO</em>.</li>
+        <li data-i18n="home.li3">Select a menu item:</li>
+      </ol>
+      <table class="keys">
+        <tr><td><kbd>M</kbd></td><td data-i18n="home.k.monitor">MONITOR – live data as round gauges</td><td><kbd>L</kbd> <span data-i18n="home.k.log">CSV recording on/off</span></td></tr>
+        <tr><td><kbd>C</kbd> <kbd>R</kbd></td><td data-i18n="home.k.read">READ_DATA – read the TCU memory</td><td></td></tr>
+        <tr><td><kbd>C</kbd> <kbd>V</kbd> / <kbd>P</kbd></td><td data-i18n="home.k.viewprint">VIEW_DATA / PRINT_DATA – show protocol, as PDF</td><td></td></tr>
+      </table>
+      <p id="dataDir"></p>
+    </div>
+  </section>
+
+  <!-- MONITOR -->
+  <section id="v-monitor" class="view" hidden>
+    <div class="instr-panel">
+      <div class="instr-head">
+        <div class="lampbox lb-boost"><span class="lamp boost" id="lampBoost">BOOST</span><span class="lamptext" id="txtBoost"></span></div>
+        <div class="logbox">
+          <button id="btnLog" class="logbtn"><u>L</u>OG</button>
+          <span class="logstate" id="logState">LOG: OFF</span>
+          <span class="logfile" id="logFile"></span>
+        </div>
+      </div>
+      <div class="gauges" id="gauges"></div>
+      <div class="readouts" id="readouts"></div>
+    </div>
+    <div class="monitor-foot">
+      <span id="monStatus">MONITOR</span>
+      <span class="rawline" id="rawLine"></span>
+    </div>
+  </section>
+
+  <!-- READ_DATA -->
+  <section id="v-read" class="view" hidden>
+    <div class="panel narrow">
+      <h2>READ_DATA</h2>
+      <p data-i18n="read.desc">Reads serial number, hours of operation, interval, lifetime and alarm data (4 KB EEPROM) from the TCU. Takes about 20 seconds.</p>
+      <div class="actions">
+        <button id="btnRead" class="primary" data-i18n="btn.readmem">Read memory</button>
+      </div>
+      <div class="progress" id="rdProg" hidden><div class="fill"></div><span></span></div>
+      <p class="note" id="rdInfo" data-i18n-html="read.info">Every read is saved as a protocol (.txt) in <code>Data\Memory</code>.</p>
+    </div>
+  </section>
+
+  <!-- VIEW_DATA -->
+  <section id="v-view" class="view" hidden>
+    <div class="panel wide">
+      <div class="viewhead">
+        <h2>VIEW_DATA</h2>
+        <span class="muted" id="vwSource"></span>
+        <span class="spacer"></span>
+        <button class="ghost" id="btnPgUp" data-i18n="btn.pageup">Page ↑</button>
+        <span id="vwPage" class="muted"></span>
+        <button class="ghost" id="btnPgDn" data-i18n="btn.pagedn">Page ↓</button>
+      </div>
+      <pre id="vwText" class="protocol"></pre>
+    </div>
+  </section>
+
+  <!-- PRINT_DATA -->
+  <section id="v-print" class="view" hidden>
+    <div class="panel wide">
+      <div class="viewhead">
+        <h2>PRINT_DATA</h2>
+        <span class="muted" id="prInfo"></span>
+        <span class="spacer"></span>
+        <a class="button primary" id="lnkPdf" target="_blank" data-i18n="btn.openpdf">Open / print PDF</a>
+        <a class="button ghost" id="lnkPdfDl" data-i18n="btn.savepdf">Save PDF</a>
+      </div>
+      <iframe id="pdfFrame" title="PDF preview"></iframe>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD (main menu) -->
+  <section id="v-download" class="view" hidden>
+    <div class="panel narrow">
+      <h2>DOWNLOAD</h2>
+      <p data-i18n="download.info">Bundle all recorded data into one ZIP file, open the data folder, or delete all data.</p>
+      <div class="actions">
+        <a class="button primary" id="btnDownload" data-i18n="btn.download">Download data</a>
+        <button class="ghost" id="btnFolder" data-i18n="btn.folder">Open data folder</button>
+        <button class="ghost danger" id="btnClear" data-i18n="btn.cleardata">Delete all data</button>
+      </div>
+      <p class="note" data-i18n-html="download.note">The ZIP contains all CSV recordings, protocols and PDFs.</p>
+    </div>
+  </section>
+
+  <!-- SETUP (CFG/DAT > SETUP) -->
+  <section id="v-setup" class="view" hidden>
+    <div class="panel narrow">
+      <h2>SETUP</h2>
+      <p data-i18n="setup.desc">Shows the engine serial number and the total hours of operation stored in the TCU (as BUDS does).</p>
+      <dl class="kv">
+        <dt data-i18n="setup.dt.engine">Engine serial number</dt><dd id="suEngine">—</dd>
+        <dt data-i18n="setup.dt.hours">Total hours of operation</dt><dd id="suHours">—</dd>
+      </dl>
+      <div class="actions">
+        <button id="btnSetupRead" class="ghost" data-i18n="btn.readagain">Read again</button>
+      </div>
+      <p class="note" data-i18n-html="setup.note"><b>Read-only:</b> changing the engine number or the hours of operation, or clearing the data memory, requires the Rotax dongle and is not available in TLR-Win.</p>
+    </div>
+  </section>
+
+  <!-- CALIBRATE (CFG/DAT > CALIBRATE) -->
+  <section id="v-calibrate" class="view" hidden>
+    <div class="panel wide">
+      <h2>CALIBRATE</h2>
+      <p data-i18n="cal.desc">Shows the control unit calibration (pressure-sensor and actuator parameters). Values that differ from the standard are highlighted.</p>
+      <table id="calTable" class="cal">
+        <thead><tr><th data-i18n="cal.col.param">Parameter</th><th class="num" data-i18n="cal.col.current">Current</th><th class="num" data-i18n="cal.col.standard">Standard</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="actions">
+        <button id="btnCalRead" class="ghost">READ_CALIBRATION</button>
+      </div>
+      <p class="note" data-i18n-html="cal.note"><b>Read-only:</b> writing calibration data to the TCU requires the Rotax dongle and is not available in TLR-Win.</p>
+    </div>
+  </section>
+
+  <!-- GRAPHS (CSV log -> PDF with one chart per channel) -->
+  <section id="v-graphs" class="view" hidden>
+    <div class="panel wide">
+      <div class="viewhead">
+        <h2 data-i18n="graphs.h2">LOG CHARTS</h2>
+        <select id="logSel" title="Recorded CSV logs" data-i18n-title="title.logs"></select>
+        <button class="ghost" id="btnLogRefresh" title="Refresh list" data-i18n-title="title.refresh">⟳</button>
+        <button class="ghost" id="btnLogBrowse" data-i18n="btn.browsecsv">Open other CSV…</button>
+        <span class="spacer"></span>
+        <a class="button primary" id="lnkLogPdf" target="_blank" data-i18n="btn.openpdf">Open / print PDF</a>
+        <a class="button ghost" id="lnkLogPdfDl" data-i18n="btn.savepdf">Save PDF</a>
+      </div>
+      <iframe id="logFrame" title="Log charts PDF"></iframe>
+      <p class="note" id="logInfo" data-i18n-html="graphs.info">Pick a recorded CSV log (from <code>Data\Logs</code>) to get a PDF with one chart per channel. The PDF is also saved in <code>Data\Memory</code>.</p>
+    </div>
+  </section>
+
+  <!-- THROTTLE -->
+  <section id="v-throttle" class="view" hidden>
+    <div class="panel narrow">
+      <h2 data-i18n="thr.h2">THROTTLE POTENTIOMETER CALIBRATION</h2>
+      <div class="adbox">
+        <div class="adlabel" data-i18n="thr.adlabel">Throttle potentiometer (AD value 0…1023)</div>
+        <div class="adbar"><div class="adfill" id="adFill"></div><div class="admark" id="adMarkIdle" hidden></div><div class="admark full" id="adMarkFull" hidden></div></div>
+        <div class="adval" id="adVal">—</div>
+      </div>
+      <div class="tstep" id="tStep"></div>
+      <dl class="kv" id="tResult" hidden>
+        <dt data-i18n="thr.offnew">OFFSET-NEW (idle)</dt><dd id="tOff">—</dd>
+        <dt data-i18n="thr.rngnew">RANGE-NEW (full load − idle)</dt><dd id="tRng">—</dd>
+      </dl>
+      <div class="actions">
+        <button id="btnTRestart" class="ghost" data-i18n="btn.startagain">Start again</button>
+        <button id="btnTEnter" class="primary" data-i18n="btn.return">RETURN</button>
+      </div>
+      <p class="note" data-i18n-html="thr.note">Procedure as in TLR 4.6: close the throttle completely → <kbd>Enter</kbd>, open it completely → <kbd>Enter</kbd>, check the values → <kbd>Enter</kbd> stores them in the TCU. Then check in the MONITOR: closed 0 % (max. +3 %), fully open 115 % (max. −2 %), linear display.</p>
+    </div>
+  </section>
+
+  <!-- HELP (manual.pdf) -->
+  <section id="v-help" class="view" hidden>
+    <div class="panel wide">
+      <div class="viewhead">
+        <h2 data-i18n="help.h2">User manual</h2>
+        <span class="spacer"></span>
+        <a class="button primary" id="lnkManual" target="_blank" data-i18n="btn.openpdf">Open / print PDF</a>
+        <a class="button ghost" id="lnkManualDl" data-i18n="btn.savepdf">Save PDF</a>
+      </div>
+      <iframe id="manualFrame" title="User manual"></iframe>
+      <p class="note" id="helpInfo" data-i18n-html="help.info">This manual is also stored as <code>manual.pdf</code> next to the program.</p>
+    </div>
+  </section>
+
+  <section id="v-quit" class="view" hidden>
+    <div class="panel narrow"><h2 data-i18n="quit.h2">TLR-Win terminated</h2><p data-i18n="quit.p">You can close this window. Switch off the TCU and disconnect the cables.</p></div>
+  </section>
+</main>
+
+<footer class="statusline" id="statusLine" data-i18n="status.ready">Ready.</footer>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 id="dlgTitle"></h3>
+    <div id="dlgBody"></div>
+    <div class="actions">
+      <button value="no" class="ghost" id="dlgNo" data-i18n="btn.cancel">Cancel</button>
+      <button value="yes" class="primary" id="dlgYes" data-i18n="btn.ok">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="gauges.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

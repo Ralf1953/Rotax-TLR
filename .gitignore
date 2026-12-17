@@ -1,0 +1,5 @@
+/Data/
+*.log
+*.tmp
+tlr_win.ini
+.DS_Store
